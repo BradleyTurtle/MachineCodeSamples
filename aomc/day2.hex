@@ -1,3 +1,4 @@
+; DAY 2 of Advent of Machine Code (x64)
 ; How I build this:
 ; from cmd.exe:
 ; findstr /v /b /c:";" day2.hex > out.txt &&  certutil -f -decodehex out.txt day2.exe 
