@@ -99,7 +99,7 @@
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 00 00 00 00 00 00 00 2E 74 65 78 74 00 00 00 
 
-; 150: 06 00 00 00 (VirtualSize)
+; 150: 00 10 00 00 (VirtualSize)
 ; :00 10 00 00 (VirtualAddress)
 ; :00 02 00 00 (SizeOfRawData)
 ; :00 02 00 00 (PointerToRawData)
@@ -155,90 +155,153 @@
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
 ; == .text Section ==
+; main: < RVA (0x1000)
 ; 200:48 83 EC 28 (sub rsp, 28h)
-; :B9 F5 FF FF FF (mov ecx, F5 FF FF FF)  STD_OUTPUT_HANDLE
-; :FF 15 01 11 00 00 (call qword ptr [rip + 01101h]) GetStdHandle 
-; :48 89 05 EA 1F 00 00 (mov [rip + 01FEAh], rax)
+; :B9 F5 FF FF FF (mov ecx, F5 FF FF FF)  (STD_OUTPUT_HANDLE)
+; :FF 15 ?? ?? ?? ?? (call qword ptr [GetStdHandle])
+; :48 89 05 ?? ?? ?? ?? (mov qword ptr [out_handle], rax)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 48 83 EC 28 B9 F5 FF FF FF FF 15 01 11 00 00 48 
+ 48 83 EC 28 B9 F5 FF FF FF FF 15 01 11 00 00 48
 
-; 216:E8 8B 00 00 00 (call parse_cmd)
-; :48 83 C4 28       (add rsp, 28h)
-; :C3                   (ret)
+; 216:E8 ?? ?? ?? ?? (call parse_cmd)
+; :48 83 C4 28 (add rsp, 28h)
+; :33 C0 (xor eax, eax)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 89 05 EA 1F 00 00 E8 8B 00 00 00 48 83 C4 28 C3 
+ 89 05 EA 2F 00 00 E8 8B 00 00 00 48 83 C4 28 33 
 
+; 221:C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C0 C3 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-
 ; print: < RVA (0x1080)
-; 280:48 83 EC 28      	(sub rsp, 28h)
-; :44 0F B7 01          (movzx r8d, word ptr [rcx])
-; :48 8D 51 02          (lea rdx, [rcx+2])
-; :48 8B 0D 6D 1F 00 00 (mov rcx, qword ptr [rip+01F6Dh])
+; 280:48 83 EC 28 (sub rsp, 28h)
+; :44 0F B7 01 (movzx r8d, word ptr [rcx])
+; :48 8D 51 02 (lea rdx, [rcx+2])
+; :48 8B 0D ?? ?? ?? ?? (mov rcx, qword ptr [out_handle])
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 48 83 EC 28 44 0F B7 01 48 8D 51 02 48 8B 0D 6D 
+ 48 83 EC 28 44 0F B7 01 48 8D 51 02 48 8B 0D 6D
 
-; 293:45 33 C9          (xor r9d, r9d)
-; :4C 89 4C 24 20       (mov qword ptr [rsp+20h], r9)
-; :FF 15 9D 11 00 00    (call qword ptr [rip+01077h])
+; 293:45 33 C9 (xor r9d, r9d)
+; :4C 89 4C 24 20 (mov qword ptr [rsp+20h], r9)
+; :FF 15 ?? ?? ?? ?? (call qword ptr [WriteConsoleA])
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 1F 00 00 45 33 C9 4C 89 4C 24 20 FF 15 77 10 00 
+ 2F 00 00 45 33 C9 4C 89 4C 24 20 FF 15 77 10 00
 
-; 2A1:48 83 C4 28       (add rsp, 28h)
-; :C3                  	(ret)
+; 2A1:48 83 C4 28 (add rsp, 28h)
+; :C3 (ret)
 ; parse_cmd: < RVA (0x10A6)
-; 2A6: 48 83 EC 28 		(sub rsp, 28h)
-; :FF 15 70 10 00 00	(call qword ptr [rip+01070h])
+; :48 83 EC 28 (sub rsp, 28h)
+; :FF 15 ?? ?? ?? ?? (call qword ptr [GetCommandLineA])
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 00 48 83 C4 28 C3 48 83 EC 28 FF 15 70 10 00 00 
+ 00 48 83 C4 28 C3 48 83 EC 28 FF 15 70 10 00 00
 
 ; 2B0:48 8B F8 (mov rdi, rax) str to rdi
-; :48 8B F0 (mov rsi, rax) str to rsi
+; :48 8B D0 (mov rdx, rax) str to rdx
 ; :33 C0 (xor eax, eax) zero eax to find null byte
-; ++:48 83 C9 FF (or rcx, -1)
-; --:33 C9 (xor ecx, ecx) clear out counter
-; --:FE C5 (inc ch) set the 9th bit to get 0100h.
+; :33 C9 (xor ecx, ecx) clear out counter
+; :B5 02 (mov ch, 2)
 ; :F2 AE (repne scasb) scan till 0 byte or max
-; ++:48 F7 D1 (not rcx)
-; --:B0 FF (mov al, 0FFh) 
+; :0F 85 ?? ?? ?? ?? (jne too_long)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 48 8B F8 48 8B F0 33 C0 33 C9 FE C5 F2 AE B0 FF
+ 48 8B F8 48 8B D0 33 C0 33 C9 B5 02 F2 AE 0F 85
 
-; --2C4:2B C1 (sub eax, ecx) get str len
-; store len byte at bss buf
-; ++:88 05 ?? ?? ?? ?? (mov byte ptr [rip+????], al) 
-; --:88 05 ?? ?? ?? ?? (mov byte ptr [rip+????], al) 
-; :8B C8 (mov ecx, eax) len in ecx to copy
-; :48 8D 3D ?? ?? ?? ?? (lea rdi, [rip+????+1]) get addr of buf
+; 2C4:81 F1 FF 01 00 00 (xor ecx, 1FFh)
+; :48 8B F2 (mov rsi, rdx)
+; :48 8D 3D ?? ?? ?? ?? (lea rdi, qword ptr [cmdline])
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 2B C1 88 05 40 1F 00 00 8B C8 48 8D 3D 38 1F 00
+ 8E 00 00 00 81 F1 FF 01 00 00 48 8B F2 48 8D 3D
 
-; 2D5:F3 A4 (rep movsb) copy str to buf
-; :48 8D 0D ?? ?? ?? ?? (lea rcx, [rip+????]) get addr of cmd str
-; :E8 ?? ?? ?? ?? (call ????) call print
-; 2E3:48 83 C4 28 (add rsp, 28h) restore stack
+; 2D4:8B C1 (mov eax, ecx)
+; :66 AB (stosw)
+; :FF C1 (inc ecx)
+; :F3 A4 (rep movsb)
+; :48 8D 3D ?? ?? ?? ?? (lea rdi, qword ptr [cmdline+2])
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 00 F3 A4 48 8D 0D 2E 1F 00 00 E8 A1 FF FF FF 48
+ 48 2F 00 00 8B C1 66 AB FF C1 F3 A4 48 8D 3D 3B
 
-; :2F3: C3 (ret) return
+; 2E3:0F B7 0D ?? ?? ?? ?? (movzx ecx, word ptr [cmdline])
+; :FF C1 (inc ecx)
+; :E8 ?? ?? ?? ?? (call parse_path) ; eat exe path
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 83 C4 28 C3 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 2F 00 00 0F B7 0D 32 2F 00 00 FF C1 E8 2B 00 00
 
-; 300
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
- 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 2F1:E8 ?? ?? ?? ?? (call parse_path) ; try to parse inpath
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, qword ptr [inpath])
+; :E8 ?? ?? ?? ?? (call store_path)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 E8 26 00 00 00 48 8D 15 0B 2F 00 00 E8 3A 00
+
+; 302:73 ?? (jnc invalid_args)
+; :E8 ?? ?? ?? ?? (call parse_path) ; try to parse outpath
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, qword ptr [outpath])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 73 5C E8 13 00 00 00 48 8D 15 02 2F 00 00
+
+; 310:E8 ?? ?? ?? ?? (call store_path)
+; :73 ?? (jnc invalid_args)
+; :48 83 C4 28 (add rsp, 28h)
+; :C3 (ret)
+; parse_path: < RVA (0x111C)
+; :B0 20 (mov al, 20h)
+; :F3 AE (repe scasb)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ E8 27 00 00 00 73 49 48 83 C4 28 C3 B0 20 F3 AE
+
+; 320:48 8D 77 FF (lea rsi, [rdi - 1])
+; :80 3E 22 (cmp byte ptr [rsi], 22h)
+; :75 ?? (jne not_quote)
+; :B0 22 (mov al, 22h)
+; :48 FF C6 (inc rsi)
+; not_quote: < RVA (0x112E)
+; :F2 AE (repne scasb)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 77 FF 80 3E 22 75 05 B0 22 48 FF C6 F2 AE
+
+; 330:C6 47 FF 00 (mov byte ptr [rdi-1], 0)
+; :48 8D 47 FF (lea rax, [rdi-1])
+; :48 2B C6 (sub rax, rsi)
+; :C3 (ret)
+; store_path: < RVA (0x113C)
+; :44 8D 40 FF (lea r8d, [rax-1])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C6 47 FF 00 48 8D 47 FF 48 2B C6 C3 44 8D 40 FF
+
+; 340:41 81 F8 FF 01 00 00 (cmp r8d, 511)
+; :73 ?? (jnc invalid_path)
+; :66 89 02 (mov word ptr [rdx], ax)
+; :48 89 72 02 (mov qword ptr [rdx + 2], rsi)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 41 81 F8 FF 01 00 00 73 07 66 89 02 48 89 72 02
+
+; invalid_path: < RVA (0x1150)
+; 350:C3 (ret)
+; :00 (pad)
+; too_long: < RVA (0x1152)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, s_too_long)
+; :E8 ?? ?? ?? ?? (call print)
+; :EB ?? (jmp usage)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C3 00 48 8D 0D D0 1E 00 00 E8 22 FF FF FF EB 0C
+
+; invalid_args: < RVA (0x1160)
+; 360:48 8D 0D ?? ?? ?? ?? (lea rcx, s_invalid_args)
+; :E8 ?? ?? ?? ?? (call print)
+; usage: < RVA (0x116C)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, s_usage)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 0D E4 1E 00 00 E8 14 FF FF FF 48 8D 0D 8D
+
+; 373:E8 ?? ?? ?? ?? (call print)
+; :33 C9 (xor ecx, ecx)
+; :FF C1 (inc ecx)
+; :FF 15 ?? ?? ?? ?? (call ExitProcess)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 1E 00 00 E8 08 FF FF FF 33 C9 FF C1 FF 15 86 0F
+
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -260,9 +323,9 @@
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  08 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
-; :00 00 00 00 00 00 00 00 (Terminating Descriptor) 
+; :00 00 00 00 00 00 00 00 (Terminating Descriptor)
 ; Import Lookup Table
-; 428:55 20 00 00 00 00 00 00 (RVA of ExitProcess) (0x2220)
+; 428:20 22 00 00 00 00 00 00 (RVA of ExitProcess) (0x2220)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 00 00 00 00 00 00 00 20 22 00 00 00 00 00 00
 
@@ -270,11 +333,11 @@
 ; 438: 3E 22 00 00 00 00 00 00 (RVA of WriteConsoleA) (0x223E)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  2E 22 00 00 00 00 00 00 3E 22 00 00 00 00 00 00
-; 440: 4D 22 00 00 00 00 00 00 (RVA of GetCommandLineA) (0x224D)
-; 448: 00 00 00 00 00 00 00 00 (terminator) 
+; 440: 4E 22 00 00 00 00 00 00 (RVA of GetCommandLineA) (0x224E)
+; 448: 00 00 00 00 00 00 00 00 (terminator)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  4E 22 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-; Padding for future function imports 
+; Padding for future function imports
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -286,14 +349,14 @@
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-; 508:55 20 00 00 00 00 00 00 (ExitProcess Thunk) < RVA (0x2108)
+; 508:20 22 00 00 00 00 00 00 (ExitProcess Thunk) < RVA (0x2108)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 00 00 00 00 00 00 00 20 22 00 00 00 00 00 00
 ; 510:2E 22 00 00 00 00 00 00 (GetStdHandle Thunk) < RVA (0x2110)
 ; 518:3E 22 00 00 00 00 00 00 (WriteConsoleA Thunk) < RVA (0x2118)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  2E 22 00 00 00 00 00 00 3E 22 00 00 00 00 00 00
-; 520:4D 22 00 00 00 00 00 00 (GetCommandLineA Thunk) 
+; 520:4E 22 00 00 00 00 00 00 (GetCommandLineA Thunk)
 ; RVA (0x2120)
 ; 528:00 00 00 00 00 00 00 00 (terminator) (IAT)
  4E 22 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -313,7 +376,7 @@
 ; DLL name table
 ; 5E0: 4B 45 52 4E 45 4C 33 32 (KERNEL32.dll\0)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 4B 45 52 4E 45 4C 33 32 2E 64 6C 6C 00 00 00 00 
+ 4B 45 52 4E 45 4C 33 32 2E 64 6C 6C 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ; 600
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -333,7 +396,7 @@
 ; 64E:04 02 (Hint)
 ; :47 65 74 43 6F 6D 6D 61 6E 64 4C 69 6E 65 41 (GetCommandLineA)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 57 72 69 74 65 43 6F 6E 73 6F 6C 65 41 00 04 02 
+ 57 72 69 74 65 43 6F 6E 73 6F 6C 65 41 00 04 02
  47 65 74 43 6F 6D 6D 61 6E 64 4C 69 6E 65 41 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -364,27 +427,27 @@
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 
 ; .data section
-; 800: 38 00 (str len) (RVA 0x3000)
-; Usage: trtl in\path.hex out/path.exe\r\n\0
+; 800: 26 00 (str len) (RVA 0x3000)
+; Usage: trtl in\path.hex out\path.exe\r\n\0
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 38 00 55 73 61 67 65 3A 20 74 72 74 6C 20 69 6E 
+ 26 00 55 73 61 67 65 3A 20 74 72 74 6C 20 69 6E
 
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 5C 70 61 74 68 2E 68 65 78 20 6F 75 74 5C 70 61 
+ 5C 70 61 74 68 2E 68 65 78 20 6F 75 74 5C 70 61
 
-; 829:31 00 (str len) (RVA 0x3029)
+; 829:1F 00 (str len) (RVA 0x3029)
 ; ERROR: Command line too long!\r\n\0
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 74 68 2E 65 78 65 13 10 00 31 00 45 52 52 4F 52  
+ 74 68 2E 65 78 65 0D 0A 00 1F 00 45 52 52 4F 52
 ; 830
- 3A 20 43 6F 6D 6D 61 6E 64 20 6C 69 6E 65 20 74  
-; 84D:22 00 (str len) (RVA 0x304B)
+ 3A 20 43 6F 6D 6D 61 6E 64 20 6C 69 6E 65 20 74
+; 84B:16 00 (str len) (RVA 0x304B)
 ; ERROR: Invalid args!\r\n\0
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
- 6F 6F 20 6C 6F 6E 67 21 13 10 00 22 00 45 52 52  
- 4F 52 3A 20 49 6E 76 61 6C 69 64 20 61 72 67 73 
-; 860: 
- 21 13 10 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 6F 6F 20 6C 6F 6E 67 21 0D 0A 00 16 00 45 52 52
+ 4F 52 3A 20 49 6E 76 61 6C 69 64 20 61 72 67 73
+; 860:
+ 21 0D 0A 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
@@ -411,7 +474,12 @@
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-; .bss (RVA 0x3000)
+; .bss (RVA 0x4000)
 ; out_handle dq ?
-; 0x3008
-; cmd_buf db 514 dup(?)
+; 0x4008
+; inpath db 10 dup(?) 16bit len prefix with ptr into cmdline
+; 0x4012
+; outpath db 10 dup(?) 16bit len prefix with ptr into cmdline
+; 0x401C
+; cmdline db 514 dup(?) 512 byte buf with 16bit len prefix.
+; 0x421E
