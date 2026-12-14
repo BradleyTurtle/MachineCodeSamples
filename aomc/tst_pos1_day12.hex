@@ -1,0 +1,6 @@
+; This is a test
+	; a tab before a comment
+ ; Space before too!! ;;; 
+ 	 ;space tab ; space
+;
+; ^ That one is a ; and a CRLF. These are all valid!
