@@ -1,0 +1,2 @@
+; Bad case
+0F 0D A ; can't have stray nibbles!
