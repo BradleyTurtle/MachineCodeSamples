@@ -1,0 +1,915 @@
+; DAY 15 of Advent of Machine Code (x64)
+; How I build this:
+; from cmd.exe:
+; findstr /v /b /c:";" day15.hex > out.txt &&  certutil -f -decodehex out.txt trtl.exe 
+; then I run it from cmd.exe by typing trtl.exe
+; After it runs you can use echo %errorlevel% to see the result
+; that the program returned.
+
+; == IMAGE_DOS_HEADER  ==
+; 00:4D 5A (MZ)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 4D 5A 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; 3c:40 00 (points to the offset of the PE signature)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00
+
+; == PE Signature and IMAGE_FILE_HEADER ==
+; 40:50 45 00 00 (PE00 signature)
+; :64 86 (Machine x86_64)
+; :04 00 (NumberOfSections)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 50 45 00 00 64 86 04 00 00 00 00 00 00 00 00 00
+
+; 54:F0 00 (SizeOfOptionalHeader)
+; :22 00 (Characteristics) 
+
+; == IMAGE_OPTIONAL_HEADER64 ==
+; :0b 02 (PE32+ magic number)
+; 5C:00 04 00 00 (SizeOfCode)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 F0 00 22 00 0B 02 00 00 00 04 00 00 
+
+; 60:00 06 00 00 (SizeOfInitializedData)
+; :2D 02 80 01 (SizeOfUninitializedData) 0x0180022D
+; :00 10 00 00 (AddressOfEntryPoint)
+; :00 10 00 00 (BaseOfCode)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 06 00 00 2D 02 80 01 00 10 00 00 00 10 00 00
+
+; 70:00 00 40 00 00 00 00 00 (ImageBase)
+; :00 10 00 00 (SectionAlignment)
+; :00 02 00 00 (FileAlignment)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 40 00 00 00 00 00 00 10 00 00 00 02 00 00
+
+; 88: 06 00 (MajorSubsystemVersion)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 06 00 00 00 00 00 00 00
+
+; 90:00 50 80 01 (SizeOfImage) (0x01805000)
+; :00 02 00 00 (SizeOfHeaders)
+; 9C:03 00 (Subsystem: CUI)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 50 80 01 00 02 00 00 00 00 00 00 03 00 00 00
+
+; A0:00 00 10 00 00 00 00 00 (SizeOfStackReserve 1MB)
+; :00 10 00 00 00 00 00 00 (SizeOfStackCommit 4KB)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 10 00 00 00 00 00 00 10 00 00 00 00 00 00
+
+; B0:00 00 10 00 00 00 00 00 (SizeOfHeapReserve 1MB)
+; :00 10 00 00 00 00 00 00 (SizeOfHeapCommit 4KB)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 10 00 00 00 00 00 00 10 00 00 00 00 00 00
+
+; C0: 00 00 00 00 (LoaderFlags)
+; :10 00 00 00 (NumberOfRvaAndSizes)
+
+; == Data Directories ==
+; C8:00 00 00 00 (dir: Export Table)
+; Zeroed out data directories from C8 to 147
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00
+; .idata
+; D0: 00 20 00 00 (RVA)
+; :00 10 00 00 (Size)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 20 00 00 00 10 00 00 00 00 00 00 00 00 00 00
+; E0
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; F0
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 100
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 110
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 120
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 130
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; 140: 00 00 00 00 00 00 00 00
+; == Section Header 1 ==
+; .text
+; 148: 2E 74 65 78 74 00 00 00 (Name)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 2E 74 65 78 74 00 00 00 
+
+; 150: 00 10 00 00 (VirtualSize)
+; :00 10 00 00 (VirtualAddress)
+; :00 04 00 00 (SizeOfRawData)
+; :00 02 00 00 (PointerToRawData)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 10 00 00 00 10 00 00 00 04 00 00 00 02 00 00 
+
+; 16C:20 00 00 60 (Characteristics) 
+; 0x20 | 0x20 00 00 00 | 0x40 00 00 00
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 00 00 00 00 20 00 00 60
+
+; == Section Header 2 ==
+; .idata
+; 170:2E 69 64 61 74 61 00 00 (Name)
+; 178:00 10 00 00 (VirtualSize)
+; 17C:00 20 00 00 (VirtualAddress)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 2E 69 64 61 74 61 00 00 00 10 00 00 00 20 00 00
+; 180:00 04 00 00 (SizeOfRawData)
+; :00 04 00 00 (PointerToRawData)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 04 00 00 00 06 00 00 00 00 00 00 00 00 00 00
+; 194: 40 00 00 C0 (Characteristics)
+
+; == Section Header 3 ==
+; .data
+; 198: 2E 64 61 74 61 00 00 00 (.data)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 40 00 00 C0 2E 64 61 74 61 00 00 00
+; 1A0:00 10 00 00 (VirtualSize)
+; :00 30 00 00 (VirtualAddress)
+; :00 02 00 00 (SizeOfRawData)
+; :00 08 00 00 (PointerToRawData)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 10 00 00 00 30 00 00 00 02 00 00 00 0A 00 00 
+; 1BC: 40 00 00 40 (Characteristics) read | init
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 40 
+
+; == Section Header 4 ==
+; .bss
+; 1C0: 2E 62 73 73 00 00 00 00 (Name)
+; :00 10 80 01 (VirtualSize) (0x1801000)
+; :00 40 00 00 (VirtualAddress)
+; Note: A BSS section has no raw data!
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 2E 62 73 73 00 00 00 00 00 10 80 01 00 40 00 00
+; Empty raw data fields and reloc/lineno ptrs
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 1E4: 80 00 00 C0 (Characterisitics) read | write | uninit
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 80 00 00 C0 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; == .text Section ==
+; main: < RVA (0x1000)
+; 200:48 83 EC 28 (sub rsp, 28h)
+; :B9 F5 FF FF FF (mov ecx, F5 FF FF FF)  (STD_OUTPUT_HANDLE)
+; :FF 15 ?? ?? ?? ?? (call qword ptr [GetStdHandle])
+; :48 89 05 ?? ?? ?? ?? (mov qword ptr [out_handle], rax)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 83 EC 28 B9 F5 FF FF FF FF 15 01 11 00 00 48
+
+; 216:E8 ?? ?? ?? ?? (call parse_cmd)
+; :E8 ?? ?? ?? ?? (call parse_input) (1190)
+; disp: 1190 - 1020 = 170
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 89 05 EA 2F 00 00 E8 8B 00 00 00 E8 70 01 00 00
+
+; 220:48 83 C4 28 (add rsp, 28h)
+; :33 C0 (xor eax, eax)
+; :C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 83 C4 28 33 C0 C3 00 00 00 00 00 00 00 00 00 
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; u32tos: (RVA 0x1040)
+; 240:8B C1 (mov eax, ecx)
+; :4C 8D 0D ?? ?? ?? ?? (lea r9, [itos_buf+11]) (100422D)
+; 				disp: 100422D - 1049 = 10031E4
+; :4D 8B C1 (mov r8, r9)
+; :6A 0A (push 10)
+; :41 5A (pop r10)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 8B C1 4C 8D 0D E4 31 00 01 4D 8B C1 6A 0A 41 5A
+
+; @@:
+; 250:33 D2 (xor edx, edx)
+; :41 F7 F2 (div r10d)
+; :80 C2 30 (add dl, 30h)
+; :49 FF C9 (dec r9)
+; :41 88 11 (mov byte ptr [r9], dl)
+; :85 C0 (test eax, eax)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 33 D2 41 F7 F2 80 C2 30 49 FF C9 41 88 11 85 C0
+
+; 260:75 EE (jnz @b)
+; :49 8B D1 (mov rdx, r9)
+; :45 2B C1 (sub r8, r9)
+; :C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 75 EE 49 8B D1 45 2B C1 C3 00 00 00 00 00 00 00
+
+; print: < RVA (0x1070)
+; 270:44 0F B7 01 (movzx r8d, word ptr [rcx])
+; :48 8B 51 02 (mov rdx, [rcx+2])
+; :45 84 FF (test r15b, r15b)
+; :75 ?? (jnz @f)
+; :48 8D 51 02 (lea rdx, [rcx+2]) 
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 44 0F B7 01 48 8B 51 02 45 84 FF 75 04 48 8D 51 
+
+; print_raw:
+; @@:
+; 281:48 83 EC 28 (sub rsp, 28h)
+; :48 8B 0D ?? ?? ?? ?? (mov rcx, qword ptr [out_handle])
+; :45 33 C9 (xor r9d, r9d)
+; :4C 89 4C 24 20 (mov qword ptr [rsp+20h], r9)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 02 48 83 EC 28 48 8B 0D 74 2F 00 00 45 33 C9 4C 
+
+; 294:FF 15 ?? ?? ?? ?? (call qword ptr [WriteConsoleA])
+; :48 83 C4 28 (add rsp, 28h)
+; :C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 89 4C 24 20 FF 15 7E 10 00 00 48 83 C4 28 C3 00
+
+; parse_cmd: < RVA (0x10A6)
+; :48 83 EC 28 (sub rsp, 28h)
+; :FF 15 ?? ?? ?? ?? (call qword ptr [GetCommandLineA])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 48 83 EC 28 FF 15 70 10 00 00
+
+; 2B0:48 8B F8 (mov rdi, rax) str to rdi
+; :48 8B D0 (mov rdx, rax) str to rdx
+; :33 C0 (xor eax, eax) zero eax to find null byte
+; :33 C9 (xor ecx, ecx) clear out counter
+; :B5 02 (mov ch, 2)
+; :F2 AE (repne scasb) scan till 0 byte or max
+; :0F 85 ?? ?? ?? ?? (jne too_long)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8B F8 48 8B D0 33 C0 33 C9 B5 02 F2 AE 0F 85
+
+; 2C4:81 F1 FF 01 00 00 (xor ecx, 1FFh)
+; :48 8B F2 (mov rsi, rdx)
+; :48 8D 3D ?? ?? ?? ?? (lea rdi, qword ptr [cmdline])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 8E 00 00 00 81 F1 FF 01 00 00 48 8B F2 48 8D 3D
+
+; 2D4:8B C1 (mov eax, ecx)
+; :66 AB (stosw)
+; :FF C1 (inc ecx)
+; :F3 A4 (rep movsb)
+; :48 8D 3D ?? ?? ?? ?? (lea rdi, qword ptr [cmdline+2])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 2F 00 00 8B C1 66 AB FF C1 F3 A4 48 8D 3D 3B
+
+; 2E3:0F B7 0D ?? ?? ?? ?? (movzx ecx, word ptr [cmdline])
+; :FF C1 (inc ecx)
+; :E8 ?? ?? ?? ?? (call parse_path) ; eat exe path
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 2F 00 00 0F B7 0D 32 2F 00 00 FF C1 E8 2B 00 00
+
+; 2F1:E8 ?? ?? ?? ?? (call parse_path) ; try to parse inpath
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, qword ptr [inpath])
+; :E8 ?? ?? ?? ?? (call store_path)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 E8 26 00 00 00 48 8D 15 0B 2F 00 00 E8 3A 00
+
+; 302:73 ?? (jnc invalid_args)
+; :E8 ?? ?? ?? ?? (call parse_path) ; try to parse outpath
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, qword ptr [outpath])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 73 5C E8 13 00 00 00 48 8D 15 02 2F 00 00
+
+; 310:E8 ?? ?? ?? ?? (call store_path)
+; :73 ?? (jnc invalid_args)
+; :48 83 C4 28 (add rsp, 28h)
+; :C3 (ret)
+; parse_path: < RVA (0x111C)
+; :B0 20 (mov al, 20h)
+; :F3 AE (repe scasb)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ E8 27 00 00 00 73 49 48 83 C4 28 C3 B0 20 F3 AE
+
+; 320:48 8D 77 FF (lea rsi, [rdi - 1])
+; :80 3E 22 (cmp byte ptr [rsi], 22h)
+; :75 ?? (jne not_quote)
+; :B0 22 (mov al, 22h)
+; :48 FF C6 (inc rsi)
+; not_quote: < RVA (0x112E)
+; :F2 AE (repne scasb)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 77 FF 80 3E 22 75 05 B0 22 48 FF C6 F2 AE
+
+; 330:C6 47 FF 00 (mov byte ptr [rdi-1], 0)
+; :48 8D 47 FF (lea rax, [rdi-1])
+; :48 2B C6 (sub rax, rsi)
+; :C3 (ret)
+; store_path: < RVA (0x113C)
+; :44 8D 40 FF (lea r8d, [rax-1])
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C6 47 FF 00 48 8D 47 FF 48 2B C6 C3 44 8D 40 FF
+
+; 340:41 81 F8 FF 01 00 00 (cmp r8d, 511)
+; :73 ?? (jnc invalid_path)
+; :66 89 02 (mov word ptr [rdx], ax)
+; :48 89 72 02 (mov qword ptr [rdx + 2], rsi)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 41 81 F8 FF 01 00 00 73 07 66 89 02 48 89 72 02
+
+; invalid_path: < RVA (0x1150)
+; 350:C3 (ret)
+; :00 (pad)
+; too_long: < RVA (0x1152)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, s_too_long)
+; :E8 ?? ?? ?? ?? (call print)
+; :EB ?? (jmp usage)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C3 00 48 8D 0D D0 1E 00 00 E8 12 FF FF FF EB 0C
+
+; invalid_args: < RVA (0x1160)
+; 360:48 8D 0D ?? ?? ?? ?? (lea rcx, s_invalid_args)
+; :E8 ?? ?? ?? ?? (call print)
+; usage: < RVA (0x116C)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, s_usage)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 0D E4 1E 00 00 E8 04 FF FF FF 48 8D 0D 8D
+
+; 373:E8 ?? ?? ?? ?? (call print)
+; :33 C9 (xor ecx, ecx)
+; :FF C1 (inc ecx)
+; :FF 15 ?? ?? ?? ?? (call ExitProcess)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 1E 00 00 E8 F8 FE FF FF 33 C9 FF C1 FF 15 86 0F
+
+; write_output3:
+; 1182::FF 15 ?? ?? ?? ?? (call WriteFile) (2138)
+; :85 C0 (test eax, eax)
+; :74 ?? (jz write_error)
+; :48 83 C4 38 (add rsp, 38h)
+; :C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 FF 15 ?? ?? ?? ?? 00 00 00 00 00 00 00 00
+
+;parse_input: < RVA (0x1190)
+; 390:48 83 EC 38 (sub rsp, 38h)
+; :48 8B 0D ?? ?? ?? ?? (mov rcx, qword ptr [inpath + 2])
+; disp: 400A - 119B = 2E6F
+; :BA 00 00 00 80 (mov edx, 80000000h)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 83 EC 38 48 8B 0D 6F 2E 00 00 BA 00 00 00 80 
+
+; 3A0:41 B8 01 00 00 00 (mov r8d, 01h)
+; :45 33 C9 (xor r9d, r9d)
+; :C7 44 24 20 03 00 00 00 (mov dword ptr [rsp+20h], 03h)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 41 B8 01 00 00 00 45 33 C9 C7 44 24 20 03 00 00 
+
+; 3B1:C7 44 24 28 80 00 00 00 (mov dword ptr [rsp+28h], 80h)
+; :4C 89 4C 24 30 (mov qword ptr [rsp+30h], r9)
+; FF 15 ?? ?? ?? ?? (call CreateFileA)
+; disp: 2128 - 11C4 = 0F64
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 C7 44 24 28 80 00 00 00 4C 89 4C 24 30 FF 15 
+
+; 3C4:48 83 F8 FF (cmp rax, 0FFh)
+; :74 ?? (je open_error) (1200)
+; 1200 - 11CA = 36
+; :48 89 C1 (mov rcx, rax)
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, read_buf) (4222)
+; disp: 4222 - 11D4 = 304E 
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 64 0F 00 00 48 83 F8 FF 74 ?? 48 89 C1 48 8D 15
+
+; 3D4:41 B8 00 00 10 00 (mov r8d, 01000000h)  
+; :45 33 C9 (xor r9d, r9d)
+; :4C 89 4C 24 20 (mov qword ptr [rsp+20h], r9)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 4E 30 00 00 41 B8 00 00 00 01 45 33 C9 4C 89 4C 
+
+; 3E2:4C 8D 0D ?? ?? ?? ?? (lea r9, buf_used) (421E)
+; 			disp: 421E - 11E9 = 3035
+; :FF 15 ?? ?? ?? ?? (call ReadFile)
+; 			disp: 2130 - 11EF = F41
+; :48 85 C0 (test rax, rax)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 24 20 4C 8D 0D 35 30 00 00 FF 15 41 0F 00 00 48 
+
+; 3F2:74 ?? (jz read_error) (1230)
+; 			disp: 1230 - 11F4 = 3C
+; :8B 0D ?? ?? ?? ?? (mov ecx, dword ptr [buf_used])
+; 			disp: 421E - 11FA = 3024
+; :E9 ?? ?? ?? ?? (jmp parse_input2)
+; 			disp: 1289 - 11FF = 8A
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 85 C0 74 ?? 8B 0D 24 30 00 00 E9 8A 00 00 00 00
+
+; fatal_error:
+; 400:50 (push rax)
+; :52 (push rdx)
+; :E8 ?? ?? ?? ?? (call print)
+; :59 (pop rcx)
+; :85 C9 (test ecx, ecx)
+; :74 ?? (jz @f)
+; :41 CF (inc r15d)
+; :E8 ?? ?? ?? ?? (call print)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 50 52 E8 ?? ?? ?? ?? 59 85 C9 74 ?? 41 CF E8 ??
+
+; @@:
+; 413:59 (pop rcx)
+; :FF 15 ?? ?? ?? ?? (call ExitProcess)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ ?? ?? ?? 59 FF 15 ?? ?? ?? ?? 00 00 00 00 00 00
+
+; read_error: (RVA 0x1220)
+; :420:48 8D 0D ?? ?? ?? ?? (lea rcx, [s_read_err]) (3083)
+; :48 8D 1D ?? ?? ?? ?? (lea rdx, [inpath]) (4008)
+; :B8 01 00 00 00 (mov eax, 2)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 0D ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? B8 02
+
+; 433:EB ?? (jmp fatal_error)
+
+; write_error:
+; :48 8D 1D ?? ?? ?? ?? (lea rdx, [outpath]) (4008)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [s_write_err]) (3083)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 EB ?? 48 8D 1D ?? ?? ?? ?? 48 8D 0D ??
+
+; 443:B8 02 00 00 00 (mov eax, 3)
+; EB ?? (jmp fatal_error)
+
+; size_error:
+; 48 8D 0D ?? ?? ?? ?? (lea rcx, [s_size_err]) (3083)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ ?? ?? ?? B8 03 00 00 00 EB ?? 48 8D 0D ?? ?? ??
+
+; 451: B8 04 00 00 00 (mov eax, 4)
+; EB ?? (jmp fatal_error)
+
+; write_output2: (RVA 0x1258)
+; :4C 89 4C 24 30 (mov qword ptr [rsp+30h], r9)
+; :FF 15 ?? ?? ?? ?? (call CreateFileA) (2128)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ ?? B8 04 00 00 00 EB ?? 4C 89 4C 24 30 FF 15 ??
+
+; :83 F8 FF (cmp rax, -1)
+; :74 ?? (je open_error)
+; :48 8B C8 (mov rcx, rax)
+; :48 8D 15 ?? ?? ?? ?? (lea rdx, [write_buf]) (100422D)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ ?? ?? ?? 83 F8 FF 74 ?? 48 8B C8 48 8D 15 ?? ??
+
+; :48 2B FA (sub rdi, rdx)
+; :44 8B C7 (mov r8d, edi)
+; :4C 8D 0D ?? ?? ?? ?? (lea r9, [buf_used])
+; :4C 89 7C 24 20 (mov qword ptr [rsp+20h], r15)
+; (jmp write_output3)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ ?? ?? 48 2B FA 44 8B C7 4C 8D 0D ?? ?? ?? ?? 4C
+
+; parse_input2: (RVA 0x1289)
+; 489:48 8D 3D ?? ?? ?? ?? (lea rdi, [write_buf]) (100422D)
+;				disp: 100422D - 1290 = 01002F9D
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 89 7C 24 20 00 00 00 00 00 48 8D 3D 9D 2F 00 01 
+
+; 490:81 F9 FF FF FF 00 (cmp ecx, 00FFFFFFh)
+; :73 ?? (jae size_error)
+; :48 8D 35 ?? ?? ?? ?? (lea rsi, [read_buf]) 4222
+; 			disp: 4222 - 129F = 2F83
+; :C6 04 0E 0A (mov byte ptr [rsi+rcx], 0Ah)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 81 F9 FF FF FF 00 73 ?? 48 8D 35 83 2F 00 00 C6
+
+; 4A3:4C 8D 6C 0E 01 (lea r13, [rsi+rcx+1])
+; :EB 05 (jmp next_line)
+
+; eat_comment: (RVA 0x12AA)
+; :AC (lodsb)
+; :3C 0A (cmp al, 0Ah)
+; :75 FB (jne eat_comment)
+
+; next_line: (RVA 0x12AF)
+; :49 3B F5 (cmp rsi, r13)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 04 0E 0A 4C 8D 6C 0E 01 EB 05 AC 3C 0A 75 FB 49
+
+; 4B2: 73 ?? (jae done)
+;			disp: 12D9 - 12B4 = 25
+; :48 8B DE (mov rbx, rsi)
+; :41 FF C4 (inc r12d)
+
+; next_char: (RVA 0x12BA)
+; :AC (lodsb)
+; :3C 20 (cmp al, 20h)
+; :74 FB (je next_char) 12BA
+; :3C 09 (cmp al, 09h)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 3B F5 73 25 48 8B DE 41 FF C4 AC 3C 20 74 FB 3C
+
+; 4C1: 74 F7 (je next_char)
+; :3C 0D (cmp al, 0Dh)
+; :74 F3 (je next_char)
+; :3C 0A (cmp al, 0Ah)
+; :74 E4 (je next_line)
+; :3C 3B (cmp al, 3Bh)
+; :74 DB (je eat_comment)
+; :E8 ?? ?? ?? ?? (call parse_hex) (12E0)
+; 			disp:12E0 - 12D4 = 0C
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 09 74 F7 3C 0D 74 F3 3C 0A 74 E4 3C 3B 74 DB E8 
+
+; 4D4: 72 ?? (jc invalid_char_err) (1340)
+;			disp:1340 - 12D6 = 6A
+; :AA (stosb)
+; :EB ?? (jmp next_char) (12BA)
+;			disp: 12BA - 12D9 = E1
+; done: (RVA 0x12D9)
+; :48 83 C4 38 (add rsp, 38h)
+; :C3 (ret)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 0C 00 00 00 72 6A AA EB E1 48 83 C4 38 C3 00 00
+
+; parse_hex:
+; 4E0:33 D2 (xor edx, edx)
+; :33 C9 (xor ecx, ecx)
+; :41 B8 02 00 00 00 (mov r8d, 2)
+; next_digit: (RVA 0x12EA)
+; :8A C8 (mov cl, al)
+; :80 E9 30 (sub cl, 30h)
+; :80 F9 09 (cmp cl, 09h)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 33 D2 33 C9 41 B8 02 00 00 00 8A C8 80 E9 30 80
+
+; 4F2:76 ?? (jbe accumulate) 1301
+; 			disp: 1301 - 12F4 = 0D
+; :8A C8 (mov cl, al)
+; :80 E9 41 (sub cl, 41h)
+; :80 F9 05 (cmp cl, 05h)
+; :77 ?? (ja invalid) (130E)
+; 			disp: 130E - 12FE = 10
+; :80 C1 0A (add cl, 0Ah)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ F9 09 76 0D 8A C8 80 E9 41 80 F9 05 77 10 80 C1
+
+; accumulate: (RVA 0x1301)
+; 501:C0 E2 04 (shl edx, 4)
+; :0B D1 (or edx, ecx)
+; :41 FF C8 (dec r8d)
+; :74 ?? (jz @f) (130F)
+; 			disp: 130F - 130B = 04
+; :AC (lodsb)
+; :EB ?? (jmp next_digit) (12EA)
+;			disp: 12EA - 130E = DC
+; invalid:
+; :F9 (stc)
+; @@: (RVA 0x130F)
+; :8B C2 (mov eax, edx)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 0A C0 E2 04 0B D1 41 FF C8 74 04 AC EB DC F9 8B
+
+; 511:C3 (ret)
+
+; write_output:
+; :48 83 EC 38 (sub rsp, 38h)
+; :48 8B 0D ?? ?? ?? ?? (mov rcx, qword ptr [outpath+2]) (4014)
+; :BA 00 00 00 40 (mov edx, 40000000h)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ C2 C3 48 83 EC 38 48 8B 0D ?? ?? ?? ?? BA 00 00 
+
+; :41 B8 02 00 00 00 (mov r8d, 02h)
+; :45 33 C9 (xor r9d, r9d)
+; :C7 44 24 20 02 00 00 00 (mov dword ptr [rsp+20h], 02h)
+ 00 40 41 B8 02 00 00 00 45 33 C9 C7 44 24 20 02
+
+; :C7 44 24 28 80 00 00 00 (mov dword ptr [rsp+28h], 80h)
+; :EB ?? (jmp write_output2)
+ 00 00 00 C7 44 24 28 80 00 00 00 EB ?? 00 00 00
+
+; invalid_char_err: (RVA 0x1340)
+; 540:48 FF CE (dec rsi)
+; :41 FF C7 (inc r15d)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [inpath]) (4008)
+; 			disp: 4008 - 134D = 2CBB
+; :E8 ?? ?? ?? ?? (call print) (1070)
+; 			disp: 1070 - 1352 = FFFFFD1E 
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 FF CE 41 FF C7 48 8D 0D BB 2C 00 00 E8 1E FD
+
+; 552:41 FF CF (dec r15d)
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [s_lparen]) 30D7
+; 			disp: 30D7 - 135C = 1D7B
+; :E8 ?? ?? ?? ?? (call print) (1070)
+;			disp: 1070 - 1361 = FFFFFD0F
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ FF FF 41 FF CF 48 8D 0D 7B 1D 00 00 E8 0F FD FF
+
+; 561:41 8B CC (mov ecx, r12d)
+; :E8 ?? ?? ?? ?? (call u32tos) (1040)
+; 			disp: 1040 - 1369 = FFFFFCD7
+; :E8 ?? ?? ?? ?? (call print_raw) (1081)
+;			disp: 1081 - 136E = FFFFFD13
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [s_comma]) 30DA
+; 			disp: 30DA - 1375 = 1D65
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ FF 41 8B CC E8 D7 FC FF FF E8 13 FD FF FF 48 8D
+
+; 575:E8 ?? ?? ?? ?? (call print) (1070)
+;			disp: 1070 - 137A = FFFFFCF6
+; :8B CE (mov ecx, esi)
+; :2B CB (sub ecx, ebx)
+; :FF C1 (inc ecx)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 0D 65 1D 00 00 E8 F6 FC FF FF 8B CE 2B CB FF C1
+
+; 580:E8 ?? ?? ?? ?? (call u32tos) (1040)
+;			disp: 1040 - 1385 = FFFFFCC0
+; :E8 ?? ?? ?? ?? (call print_raw) (1081)
+;			disp: 1081 - 138A = FFFFFCF7
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [s_rparen]) (30DD)
+;			disp: 30DD - 1391 = 1D4C
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ E8 BB FC FF FF E8 F7 FC FF FF 48 8D 0D 4C 1D 00
+
+; 591:E8 ?? ?? ?? ?? (call print) (1070)
+;			disp: 1070 - 1396 = FFFFFCDA
+; :48 8D 0D ?? ?? ?? ?? (lea rcx, [s_unexpected_err]) (30B7)
+;			disp: 30B7 - 139D = 1D1A
+; :E8 ?? ?? ?? ?? (call print) (1070)
+;			disp: 1070 - 13A2 = FFFFFCCE
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 E8 DA FC FF FF 48 8D 0D 1A 1D 00 00 E8 CE FC
+
+; 5A2:48 8B FE (mov rdi, rsi)
+; :B0 0A (mov al, 0Ah)
+; :49 8B CD (mov rcx, r13)
+; :48 2B CE (sub rcx, rsi)
+; :F2 AE (repne scasb)
+; :48 8B D3 (mov rdx, rbx)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ FF FF 48 8B FE B0 0A 49 8B CD 48 2B CE F2 AE 48
+
+; 5B2:4C 8B C7 (mov r8, rdi)
+; :4C 2B C3 (sub r8, rbx)
+; :E8 ?? ?? ?? ?? (call print_raw) (1081)
+;			disp: 1081 - 13BD = FFFFFCC4
+; :48 8B FB (mov rdi, rbx)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 8B D3 4C 8B C7 4C 2B C3 E8 C4 FC FF FF 48 8B FB
+
+; blank: (RVA 0x13C0)
+; 5C0:48 3B FE (cmp rdi, rsi)
+; :73 ?? (jae blank_done) (13D2)
+;			disp: 13D2 - 13C5 = 0D
+; :80 3F 09 (cmp byte ptr [rdi], 09h)
+; :74 ?? (je @f) (13CD)
+;			disp: 13CD - 13CA = 03
+; :C6 07 20 (mov byte ptr [rdi], 20h)
+; @@: (RVA 0x13CD)
+; :48 FF C7 (inc rdi)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 3B FE 73 0D 80 3F 09 74 03 C6 07 20 48 FF C7
+
+; 5D0:EB ?? (jmp blank) (13C0)
+;			disp: 13C0 - 13D2 = EE
+; blank_done: (RVA 0x13D2)
+; :48 8B D3 (mov rdx, rbx)
+; :4C 8B C6 (mov r8, rsi)
+; :4C 2B C3 (sub r8, rbx)
+; :E8 ?? ?? ?? ?? (call print_raw) (1081)
+;			disp: 1081 - 13E0 = FFFFFCA1
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ EB EE 48 8B D3 4C 8B C6 4C 2B C3 E8 A1 FC FF FF 
+
+; 5E0:48 8D 0D ?? ?? ?? ?? (lea rcx, [s_errow]) (30E2)
+; 			disp: 30E2 - 13E7 = 1CFB
+; :E8 ?? ?? ?? ?? (call print) (1070)
+;			disp: 1070 - 13EC = FFFFFC84
+; :B9 05 00 00 00 (mov ecx, 5)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 48 8D 0D FB 1C 00 00 E8 84 FC FF FF B9 05 00 00
+
+; 5F1:FF 15 ?? ?? ?? ?? (call ExitProcess) (2108)
+;			disp: 2108 - 13F7 = D11
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 FF 15 11 0D 00 00 00 00 00 00 00 00 00 00 00
+
+; :48 83 C4 38 (add rsp, 38h)
+; :C3 (ret)
+
+; 600:28 20 00 00 (OriginalFirstThunk) (ILT)
+; :00 00 00 00 (TimeDateStamp)
+; :00 00 00 00 (ForwarderChain)
+; :E0 21 00 00 (Name)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 28 20 00 00 00 00 00 00 00 00 00 00 E0 21 00 00
+
+; 610:08 21 00 00 (FirstThunk) (IAT)
+; :00 00 00 00 00 00 00 00 00 00 00 00
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 08 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; :00 00 00 00 00 00 00 00 (Terminating Descriptor)
+; Import Lookup Table
+; 628:20 22 00 00 00 00 00 00 (RVA of ExitProcess) (0x2220)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 20 22 00 00 00 00 00 00
+
+; 630: 2E 22 00 00 00 00 00 00 (RVA of GetStdHandle) (0x222E)
+; 638: 3E 22 00 00 00 00 00 00 (RVA of WriteConsoleA) (0x223E)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 2E 22 00 00 00 00 00 00 3E 22 00 00 00 00 00 00
+; 640: 4E 22 00 00 00 00 00 00 (RVA of GetCommandLineA) (0x224E)
+; 648: 60 22 00 00 00 00 00 00 (RVA of CreateFileA) (0x2260)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 4E 22 00 00 00 00 00 00 60 22 00 00 00 00 00 00
+; 650: 6E 22 00 00 00 00 00 00 (RVA of ReadFile) (0x226E)
+; 658: 79 22 00 00 00 00 00 00 (RVA of WriteFile) (0x2279)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 6E 22 00 00 00 00 00 00 79 22 00 00 00 00 00 00
+; 660: 00 00 00 00 00 00 00 00 (terminator)
+; Padding for future function imports
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 708:20 22 00 00 00 00 00 00 (ExitProcess Thunk) < RVA (0x2108)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 00 00 00 00 00 00 00 00 20 22 00 00 00 00 00 00
+; 710:2E 22 00 00 00 00 00 00 (GetStdHandle Thunk) < RVA (0x2110)
+; 718:3E 22 00 00 00 00 00 00 (WriteConsoleA Thunk) < RVA (0x2118)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 2E 22 00 00 00 00 00 00 3E 22 00 00 00 00 00 00
+; 720:4E 22 00 00 00 00 00 00 (GetCommandLineA Thunk) RVA (0x2120)
+; 728:60 22 00 00 00 00 00 00 (CreateFileA Thunk) RVA (0x2128)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 4E 22 00 00 00 00 00 00 60 22 00 00 00 00 00 00
+; 730:6E 22 00 00 00 00 00 00 (ReadFile Thunk) RVA (0x2130)
+; 738:79 22 00 00 00 00 00 00 (WriteFile Thunk) RVA (0x2138)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 6E 22 00 00 00 00 00 00 79 22 00 00 00 00 00 00
+; 740:00 00 00 00 00 00 00 00 (terminator) (IAT)
+; 748:<Padding for future Thunks>
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; DLL name table
+; 7E0: 4B 45 52 4E 45 4C 33 32 (KERNEL32.dll\0)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 4B 45 52 4E 45 4C 33 32 2E 64 6C 6C 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 800
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; Start of Hint/Name table
+; 820:8B 01 (Hint) (0x2220)
+; 822:45 78 69 74 50 72 6F 63 (ExitProcess\0)
+; 82E:08 03 (Hint)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 8B 01 45 78 69 74 50 72 6F 63 65 73 73 00 08 03
+; 830:47 65 74 53 74 64 48 61 6E 64 6C 65 00 (GetStdHandle\0)
+; 83E:5A 06 (Hint)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 47 65 74 53 74 64 48 61 6E 64 6C 65 00 00 5A 06
+; 840:57 72 69 74 65 43 6F 6E 73 6F 6C 65 41 00 (WriteConsoleA\0)
+; 84E:04 02 (Hint)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 57 72 69 74 65 43 6F 6E 73 6F 6C 65 41 00 04 02
+; :47 65 74 43 6F 6D 6D 61 6E 64 4C 69 6E 65 41 00
+; (GetCommandLineA\0)
+ 47 65 74 43 6F 6D 6D 61 6E 64 4C 69 6E 65 41 00
+; 860: E3 00 (Hint)
+; :43 72 65 61 74 65 46 69 6C 65 41 00 (CreateFileA\0)
+; :AF 04 (Hint)
+ E3 00 43 72 65 61 74 65 46 69 6C 65 41 00 AF 04
+; 870:52 65 61 64 46 69 6C 65 00 (ReadFile\0)
+; 879:66 06 (Hint)
+; :57 72 69 74 65 46 69 6C 65 00 (WriteFile\0)
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 52 65 61 64 46 69 6C 65 00 66 06 57 72 69 74 65
+
+ 46 69 6C 65 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; 900
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+
+; .data section
+; A00: 26 00 (str len) (RVA 0x3000)
+; Usage: trtl in\path.hex out\path.exe\r\n\0
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 26 00 55 73 61 67 65 3A 20 74 72 74 6C 20 69 6E
+
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 5C 70 61 74 68 2E 68 65 78 20 6F 75 74 5C 70 61
+
+; A29:1F 00 (str len) (RVA 0x3029)
+; ERROR: Command line too long!\r\n\0
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 74 68 2E 65 78 65 0D 0A 00 1F 00 45 52 52 4F 52
+; A30
+ 3A 20 43 6F 6D 6D 61 6E 64 20 6C 69 6E 65 20 74
+; A4B:16 00 (str len) (RVA 0x304B)
+; ERROR: Invalid args!\r\n\0
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 6F 6F 20 6C 6F 6E 67 21 0D 0A 00 16 00 45 52 52
+ 4F 52 3A 20 49 6E 76 61 6C 69 64 20 61 72 67 73
+; A64:1C 00 (str len) (RVA 0x3064)
+; ERROR: Failed to open file: \0
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 21 0D 0A 00 1C 00 45 52 52 4F 52 3A 20 46 61 69 
+ 6C 65 64 20 74 6F 20 6F 70 65 6E 20 66 69 6C 65 
+; A83:1C 00 (str len) (RVA 0x3083)
+; ERROR: Failed to read file: \0
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 3A 20 00 1C 00 45 52 52 4F 52 3A 20 46 61 69 6C 
+ 65 64 20 74 6F 20 72 65 61 64 20 66 69 6C 65 3A 
+; AA2:12 00 (str len) (RVA 0x30A2)
+; ERROR: File >16MB!
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 20 00 12 00 45 52 52 4F 52 3A 20 46 69 6C 65 20
+; AB7:1C 00 (str len) (RVA 0x30B7)
+; ERROR: Unexpected character!\r\n
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 3E 31 36 4D 42 21 00 1E 00 45 52 52 4F 52 3A 20 
+ 55 6E 65 78 70 65 63 74 65 64 20 63 68 61 72 61 
+; AD7:01 00 (str len) (0x30D7)
+; :28 (
+; ADA:01 00 (str len) (0x30DA) 
+; :2C ,
+; ADD: 03 00 (str len) (0x30DD)
+; :29 3A 20 ): 
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 63 74 65 72 21 0D 0A 01 00 28 01 00 2C 03 00 29
+; AE2: 01 00 (str len) (0x30E2)
+; :5E ^
+; AE5: 1C 00 (str len) (0x30E5)
+; ERROR: Failed to write file: 
+;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
+ 3A 20 01 00 5E 1C 00 45 52 52 4F 52 3A 20 46 61 
+ 69 6C 65 64 20 74 6F 20 77 72 69 74 65 20 66 69
+; B00
+ 6C 65 3A 20 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+; .bss (RVA 0x4000)
+; out_handle dq ?
+; 0x4008
+; inpath db 0Ah dup(?) 16bit len prefix with ptr into cmdline
+; 0x4012
+; outpath db 0Ah dup(?) 16bit len prefix with ptr into cmdline
+; 0x401C
+; cmdline db 202h dup(?) 512 byte buf with 16bit len prefix.
+; 0x421E
+; buf_used dd ? 
+; 0x4222
+; read_buf db 1000000h dup(?) 16MB buffer
+; 0x1004222
+; u32tos_buf db 11 dup(?)
+; 0x100422D
+; write_buf db 800000h dup(?)
+; 0x180422D
