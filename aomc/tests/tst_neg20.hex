@@ -1,0 +1,3 @@
+@real 04 ; this should fill up to 04 with zeros
+01 02 03 04; fill up to 08
+@real 05 ; this should fail since 05 < 08

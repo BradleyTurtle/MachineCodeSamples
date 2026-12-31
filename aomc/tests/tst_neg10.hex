@@ -1,0 +1,5 @@
+@real 04
+@virt 1000			
+@real 08
+@virt 0900
+; virt addr can't move backwards

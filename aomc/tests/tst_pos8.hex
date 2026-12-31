@@ -1,0 +1,5 @@
+@virt 1000
+@real +04 ; this moves real and virt +04
+@virt +04 ; this just moves virt
+@virt 1008 ; virt is already at 1008
+@real 04 ; real is still at 04

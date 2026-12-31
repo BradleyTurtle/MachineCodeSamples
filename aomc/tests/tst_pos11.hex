@@ -1,0 +1,2 @@
+@real 00000002;this should parse
+@virt +00000002		 ; and this too
