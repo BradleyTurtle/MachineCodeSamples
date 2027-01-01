@@ -1,0 +1,6 @@
+		; Should be valid
+		@real 04;this is weird, but okay
+ [		F0 00 00 BA 77			];
+ 							#testing;this is correct
+ 			[00]
+

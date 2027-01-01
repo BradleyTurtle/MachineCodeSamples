@@ -1,0 +1,27 @@
+[11 22 33] [44 55 77]
+; Maybe this:
+[@len(11 22 33)]
+; equals this:
+03 11 22 33
+; This would work by:
+; @len looks for ( or label
+; sees (
+; treats it as label decl, no duplicate decl (prevents nesting)
+; creates len fixup with ( as ident0
+; byte span parse checks for ) as valid char
+; ) matched so scan backwards through fixups for len
+; create a new label def with monotonic id and use..
+;  that for the ident1 in fixup and rename ident0 with next
+;  id and also update the ( label in the symbols to use new name
+; now there's a len fixup with both idents set to unique names
+; The next time a @len () is encountered, the process repeats.
+
+; This is another thing:
+#@
+[AA BB CC -> @F]; This references the #@ below 
+[CC DD EE -> @B]; this references the preceding #@ 
+#@
+; could keep an array of anon label real/virt offsets
+; in the case of disp fixups,
+; if an @F or @B is encountered,
+; scan for the first real addr < or > than the fixup's

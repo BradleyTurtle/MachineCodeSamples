@@ -1,4 +1,4 @@
-12 34 56 78
+[12 34 56 78]
  ;test
- AA BB CC DD ; this should work
- 77		88		99;so should that
+ [AA BB CC DD ]; this should work
+ [77		88		99]	;so should that

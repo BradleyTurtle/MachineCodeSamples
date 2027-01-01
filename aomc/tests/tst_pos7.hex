@@ -1,9 +1,9 @@
 ; real/virt start at 0
-11 ; this gets inserted and they get incremented
+[11] ; this gets inserted and they get incremented
 ; now at 1,1
 @real 02 ;this should move them to 2,2
 ; There should be 2 bytes in the file now.
-33 ; this is inserted at address 02
+[33] ; this is inserted at address 02
 @real +02 ; this moves real and virt up by 02 bytes 
 @virt 05 ; the file is 5 bytes and the addresses are at 05,
 ; ready to insert the 6th byte.
